@@ -1,0 +1,350 @@
+@import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Noto+Sans+Bengali:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Mina:wght@400;700&family=Atma:wght@400;500;600;700&family=Galada&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Hind Siliguri", "Plus Jakarta Sans", "Noto Sans Bengali", system-ui, sans-serif;
+  --font-serif: "Noto Serif Bengali", "Noto Sans Bengali", "Georgia", serif;
+  --font-atma: "Atma", "Hind Siliguri", system-ui, cursive;
+  --font-bengali: "SolaimanLipi", "Noto Sans Bengali", "Hind Siliguri", sans-serif;
+}
+
+@layer base {
+  html {
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    font-family: "Hind Siliguri", "Plus Jakarta Sans", "Noto Sans Bengali", sans-serif;
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* প্রশ্নপত্র প্রিন্ট ও প্রিভিউর জন্য বিশুদ্ধ Unicode বাংলা ফন্ট */
+.question-paper-sheet {
+  font-family: "SolaimanLipi", "Noto Sans Bengali", "Hind Siliguri", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* প্রিমিয়াম কাস্টম স্ক্রলবার */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: #94a3b8;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #0d9488;
+}
+
+@media print {
+  /* Precise A4 page definition (dynamically overridden when exact studio margin is active) */
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  /* Reset viewport constraints so multi-page papers print cleanly with zero overflow on mobile/tablet */
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box !important;
+  }
+
+  html,
+  body,
+  #root {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    overflow-x: hidden !important;
+    -webkit-text-size-adjust: 100% !important;
+    text-size-adjust: 100% !important;
+    -webkit-font-smoothing: antialiased !important;
+    -moz-osx-font-smoothing: grayscale !important;
+    text-rendering: geometricPrecision !important;
+    font-kerning: normal !important;
+    font-variant-ligatures: normal !important;
+  }
+
+  /* Force crisp print colors, borders & answer-sheet shading */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    box-shadow: none !important;
+  }
+
+  /* Hide interactive, navigation, or edit chrome */
+  button,
+  nav,
+  aside,
+  header,
+  footer,
+  .print\:hidden,
+  .no-print,
+  .print-preview-modal,
+  [role="dialog"],
+  [role="menu"] {
+    display: none !important;
+  }
+
+  /* Container adjustments for crisp full-width A4 black-and-white printing */
+  .print-container,
+  .question-paper-sheet {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    text-rendering: geometricPrecision !important;
+    -webkit-font-smoothing: antialiased !important;
+    -moz-osx-font-smoothing: grayscale !important;
+  }
+
+  /* Preserve chosen element font family in print without overriding inline selection */
+  .question-paper-sheet:not([style*="font-family"]) {
+    font-family: "SolaimanLipi", "Noto Sans Bengali", "Hind Siliguri", sans-serif;
+  }
+
+  .print-container {
+    position: static !important;
+    width: 100% !important;
+    max-width: min(100%, 210mm) !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  [data-page-wrapper] {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .question-paper-sheet {
+    position: relative !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    box-sizing: border-box !important;
+    filter: grayscale(100%) !important;
+    overflow-wrap: break-word !important;
+    word-wrap: break-word !important;
+  }
+
+  /* Prevent flex/grid columns and long Bengali strings from overflowing on mobile/tablet print engines */
+  .question-paper-sheet .flex > *,
+  .question-paper-sheet .grid > * {
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .question-paper-sheet p,
+  .question-paper-sheet li,
+  .question-paper-sheet span,
+  .question-paper-sheet div,
+  .question-paper-sheet td,
+  .question-paper-sheet th {
+    overflow-wrap: anywhere !important;
+    word-break: break-word !important;
+  }
+
+  /* Force crisp pure black ink & pure white surface on every element inside the sheet */
+  .question-paper-sheet,
+  .question-paper-sheet *:not([data-watermark="true"]):not([data-watermark="true"] *) {
+    color: #000000 !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    border-color: #000000 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    -webkit-print-color-adjust: economy !important;
+    print-color-adjust: economy !important;
+  }
+
+  /* Preserve crisp inverted badges (e.g. উত্তর label / MCQ correct circle) in pure B&W */
+  .question-paper-sheet .bg-slate-900,
+  .question-paper-sheet .bg-slate-950 {
+    background-color: #000000 !important;
+    color: #ffffff !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .question-paper-sheet .bg-slate-900 *,
+  .question-paper-sheet .bg-slate-950 * {
+    color: #ffffff !important;
+  }
+
+  /* Keep clean white canvas for boxed labels so lines never bleed behind text */
+  .question-paper-sheet .bg-white {
+    background-color: #ffffff !important;
+  }
+
+  /* Keep subtle hairline borders crisp and uniform */
+  .question-paper-sheet .border,
+  .question-paper-sheet .border-t,
+  .question-paper-sheet .border-b,
+  .question-paper-sheet .border-l,
+  .question-paper-sheet .border-r {
+    border-color: #000000 !important;
+  }
+
+  /* Respect exact studio padding when data-exact-print is active */
+  .question-paper-sheet:not([data-exact-print="true"]) {
+    padding: 0 !important;
+  }
+
+  .question-paper-sheet[data-single-page="true"] {
+    break-after: avoid !important;
+    page-break-after: avoid !important;
+    overflow: hidden !important;
+  }
+
+  .question-paper-sheet[data-page-break="true"] {
+    break-after: page !important;
+    page-break-after: always !important;
+  }
+
+  .question-paper-sheet[data-last-page="true"] {
+    break-after: avoid !important;
+    page-break-after: avoid !important;
+  }
+
+  /* Crisp typography & math formula sizing in PDF export */
+  .question-paper-sheet p,
+  .question-paper-sheet li,
+  .question-paper-sheet td,
+  .question-paper-sheet th {
+    orphans: 3;
+    widows: 3;
+  }
+
+  .question-paper-sheet h1,
+  .question-paper-sheet h2,
+  .question-paper-sheet h3 {
+    break-after: avoid !important;
+    page-break-after: avoid !important;
+  }
+
+  .question-paper-sheet .katex,
+  .question-paper-sheet .katex * {
+    font-size: 1em !important;
+    color: #000000 !important;
+    text-rendering: geometricPrecision !important;
+    max-width: 100% !important;
+  }
+
+  .question-paper-sheet .katex-display {
+    overflow: visible !important;
+    max-width: 100% !important;
+    margin: 0.35em 0 !important;
+  }
+
+  /* Clean crisp borders & zero-overflow fixed layout for answer sheets & tables on PDF */
+  .question-paper-sheet table {
+    width: 100% !important;
+    max-width: 100% !important;
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+  }
+
+  .question-paper-sheet table,
+  .question-paper-sheet th,
+  .question-paper-sheet td {
+    border-color: #000000 !important;
+  }
+
+  .question-paper-sheet img,
+  .question-paper-sheet svg,
+  .question-paper-sheet canvas {
+    max-width: 100% !important;
+    height: auto !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .question-paper-sheet img {
+    filter: grayscale(100%) contrast(1.18) !important;
+  }
+
+  /* Keep watermark faint in B&W print so question text stays razor-sharp */
+  .question-paper-sheet [data-watermark="true"] {
+    opacity: 0.06 !important;
+    filter: grayscale(100%) !important;
+  }
+
+  /* Prevent question items & sub-blocks from splitting awkwardly across pages */
+  .print-avoid-break,
+  .break-inside-avoid {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  /* Certificate Studio full-color A4 landscape print rules */
+  @page certificate_page {
+    size: A4 landscape;
+    margin: 5mm;
+  }
+
+  main {
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+
+  .certificate-print-root {
+    display: block !important;
+    page: certificate_page;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .certificate-print-page {
+    width: 100% !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .certificate-sheet,
+  .certificate-sheet * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    box-sizing: border-box !important;
+  }
+
+  .certificate-sheet {
+    width: 100% !important;
+    max-width: 285mm !important;
+    min-height: 188mm !important;
+    box-shadow: none !important;
+    margin: 0 auto !important;
+    overflow: hidden !important;
+  }
+}

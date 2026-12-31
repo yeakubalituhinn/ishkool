@@ -1,0 +1,6 @@
+{
+  "name": "NCTB Question Paper Generator",
+  "description": "কোনো ধরণের জটিল টাইপিং ছাড়াই মুহূর্তের মধ্যে বাংলা ও ইংরেজিতে প্রফেশনাল প্রশ্নপত্র তৈরি করুন এবং পিডিএফ এক্সপোর্ট করুন।",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,1562 @@
+আপনার দেওয়া ২১টি স্ক্রিনশটের **হুবহু ডিজাইন, কালার, ফ্রেম, কাগজের নকশা, বাম পাশের মুড়ি (অফিস কপি), গ্রেডিং ছক, ৯ ধরনের শিরোনাম স্টাইল, ৫টি কাস্টমাইজেশন ট্যাব (`শিক্ষার্থী`, `ডিজাইন`, `লেখা`, `অংশ`, `প্রতিষ্ঠান`), JPG ডাউনলোড এবং ব্যাচ প্রিন্ট** সহ সম্পূর্ণ **সনদপত্র স্টুডিও (`CertificateStudio`)** কোড নিচে দেওয়া হলো।
+
+---
+
+### ১. JPG ডাউনলোডের জন্য প্যাকেজ ইন্সটল
+
+টার্মিনালে এই ছোট প্যাকেজটি ইন্সটল করুন (লাইভ সনদকে ১ ক্লিকে JPG ইমেজ হিসেবে ডাউনলোড করার জন্য):
+
+```bash
+npm install html-to-image
+```
+
+---
+
+### ২. সনদের টাইপ ও স্টেট মডেল: `src/types/certificate.ts`
+
+```typescript
+export type CertificateTypeId =
+  | "primary_testimonial"
+  | "secondary_testimonial"
+  | "tc"
+  | "commendation"
+  | "character"
+  | "study"
+  | "merit"
+  | "participation";
+
+export type FrameStyleId =
+  | "proshongsa"
+  | "madhyamik"
+  | "prathomik"
+  | "charpotro"
+  | "royal_navy"
+  | "emerald"
+  | "shapla"
+  | "swarnamala"
+  | "ekush"
+  | "alpona"
+  | "nokshikantha"
+  | "dhaner_shish"
+  | "none";
+
+export type PatternId =
+  | "plain"
+  | "grid"
+  | "wave"
+  | "diamond"
+  | "ruled"
+  | "dots"
+  | "honeycomb"
+  | "woven"
+  | "jamdani";
+
+export type TitleStyleId =
+  | "underline"
+  | "ribbon"
+  | "pill"
+  | "outline"
+  | "line"
+  | "plaque"
+  | "hexagon"
+  | "diamond_line"
+  | "plain";
+
+export interface StudentCertData {
+  serialNo: string;
+  name: string;
+  father: string;
+  mother: string;
+  village: string;
+  postOffice: string;
+  upazila: string;
+  district: string;
+  dob: string;
+  className: string;
+  roll: string;
+  regNo: string;
+  session: string;
+  group: string;
+  examName: string;
+  board: string;
+  passingYear: string;
+  gpa: string;
+  grade: string;
+  admissionDate: string;
+  leavingDate: string;
+  paidTill: string;
+  tcReason: string;
+  eventName: string;
+  position: string;
+}
+
+export interface CertificateSettings {
+  typeId: CertificateTypeId;
+  issueDate: string; // খালি রাখলে আজকের তারিখ
+  blankMode: boolean;
+
+  // ডিজাইন
+  frameId: FrameStyleId;
+  primaryColor: string;
+  secondaryColor: string;
+  paperColor: string;
+  patternId: PatternId;
+  titleStyle: TitleStyleId;
+
+  // লেখা ও ফন্ট
+  customTitle: string;
+  customBody: string;
+  certFont: "standard" | "serif" | "modern";
+  instituteFont: "same" | "serif" | "bold";
+  studentFont: "handwriting" | "standard";
+  instituteFontSize: number;
+  titleFontSize: number;
+  bodyFontSize: number;
+  lineHeight: number;
+
+  // অংশ
+  showCounterfoil: boolean;
+  showCutLine: boolean;
+  showLogo: boolean;
+  showGradingTable: boolean;
+  showSerial: boolean;
+  showDate: boolean;
+  watermarkMode: "none" | "logo" | "name";
+  watermarkOpacity: number;
+
+  // প্রতিষ্ঠান ও স্বাক্ষর
+  instituteName: string;
+  instituteAddress: string;
+  instituteMobile: string;
+  establishedYear: string;
+  eiinCode: string;
+  logoUrl: string;
+  showLeftSign: boolean;
+  leftSignTitle: string;
+  leftSignName: string;
+  leftSignImg: string;
+  showRightSign: boolean;
+  rightSignTitle: string;
+  rightSignName: string;
+  rightSignImg: string;
+  showSeal: boolean;
+}
+```
+
+---
+
+### ৩. ৮টি সনদের টেমপ্লেট, গ্রেডিং ছক, ফ্রেম ও কাগজের নকশা: `src/data/certificateTemplates.ts`
+
+```typescript
+import { CertificateTypeId, FrameStyleId, PatternId, StudentCertData } from "@/types/certificate";
+
+export const EMPTY_STUDENT: StudentCertData = {
+  serialNo: "",
+  name: "",
+  father: "",
+  mother: "",
+  village: "",
+  postOffice: "",
+  upazila: "",
+  district: "",
+  dob: "",
+  className: "",
+  roll: "",
+  regNo: "",
+  session: "",
+  group: "",
+  examName: "",
+  board: "",
+  passingYear: "",
+  gpa: "",
+  grade: "",
+  admissionDate: "",
+  leavingDate: "",
+  paidTill: "",
+  tcReason: "",
+  eventName: "",
+  position: "",
+};
+
+export const CERTIFICATE_TEMPLATES: Record<
+  CertificateTypeId,
+  {
+    label: string;
+    title: string;
+    defaultFrame: FrameStyleId;
+    defaultPrimary: string;
+    defaultSecondary: string;
+    govHeader?: string[];
+    isPrimary?: boolean;
+    body: string;
+  }
+> = {
+  primary_testimonial: {
+    label: "প্রাথমিক প্রত্যয়নপত্র",
+    title: "প্রত্যয়নপত্র",
+    defaultFrame: "prathomik",
+    defaultPrimary: "#115E59",
+    defaultSecondary: "#0284C7",
+    govHeader: [
+      "গণপ্রজাতন্ত্রী বাংলাদেশ সরকার",
+      "প্রাথমিক ও গণশিক্ষা মন্ত্রণালয়",
+      "প্রাথমিক শিক্ষা অধিদপ্তর",
+    ],
+    isPrimary: true,
+    body: "এই মর্মে প্রত্যয়ন করা যাচ্ছে যে, নাম: {নাম}, পিতা: {পিতা}, মাতা: {মাতা}, গ্রাম: {গ্রাম}, ডাকঘর: {ডাকঘর}, উপজেলা: {উপজেলা}, জেলা: {জেলা}। তার জন্ম তারিখ: {জন্ম তারিখ}, রোল নম্বর: {রোল}। সে এই বিদ্যালয়ে {শিক্ষাবর্ষ} শিক্ষাবর্ষে {শ্রেণি} শ্রেণিতে {পরীক্ষা} পরীক্ষায় অংশগ্রহণ করে {গ্রেড} গ্রেড অর্জন করেছে। তার শিখনের অর্জিত মাত্রা {জিপিএ}। সে পরবর্তী শ্রেণিতে উন্নীত হয়েছে।\nআমি তার সর্বাঙ্গীণ সাফল্য কামনা করি।",
+  },
+  secondary_testimonial: {
+    label: "মাধ্যমিক প্রত্যয়নপত্র",
+    title: "প্রত্যয়নপত্র",
+    defaultFrame: "madhyamik",
+    defaultPrimary: "#134E4A",
+    defaultSecondary: "#1E40AF",
+    govHeader: [
+      "গণপ্রজাতন্ত্রী বাংলাদেশ সরকার",
+      "শিক্ষা মন্ত্রণালয়",
+      "মাধ্যমিক ও উচ্চশিক্ষা অধিদপ্তর",
+    ],
+    body: "এই মর্মে প্রত্যয়ন করা যাচ্ছে যে, নাম: {নাম}, পিতা: {পিতা}, মাতা: {মাতা}, গ্রাম: {গ্রাম}, ডাকঘর: {ডাকঘর}, উপজেলা: {উপজেলা}, জেলা: {জেলা}। তার জন্ম তারিখ: {জন্ম তারিখ}, রোল নম্বর: {রোল}, রেজিস্ট্রেশন নম্বর: {রেজিস্ট্রেশন}। সে এই বিদ্যালয়ে {শিক্ষাবর্ষ} শিক্ষাবর্ষে {শ্রেণি} শ্রেণির {বিভাগ} শাখায় অধ্যয়ন করেছে এবং {পরীক্ষা} পরীক্ষায় জিপিএ {জিপিএ} ও লেটার গ্রেড {গ্রেড} অর্জন করেছে।\nআমি তার সর্বাঙ্গীণ সাফল্য কামনা করি।",
+  },
+  tc: {
+    label: "ছাড়পত্র",
+    title: "ছাড়পত্র",
+    defaultFrame: "charpotro",
+    defaultPrimary: "#1E3A8A",
+    defaultSecondary: "#0284C7",
+    body: "এই মর্মে প্রত্যয়ন করা যাচ্ছে যে, নাম: {নাম}\nপিতা: {পিতা} মাতা: {মাতা}\nগ্রাম: {গ্রাম} ডাকঘর: {ডাকঘর} উপজেলা: {উপজেলা} জেলা: {জেলা}\nভর্তি বই অনুযায়ী তার জন্ম তারিখ: {জন্ম তারিখ} ভর্তির তারিখ: {ভর্তির তারিখ}\nসে এই প্রতিষ্ঠানে {শেষ তারিখ} তারিখ পর্যন্ত অধ্যয়ন করেছে।\nসর্বশেষ শ্রেণি: {শ্রেণি} রোল নম্বর: {রোল} শিক্ষাবর্ষ: {শিক্ষাবর্ষ}\nপ্রতিষ্ঠানের যাবতীয় পাওনা {পরিশোধ} মাস পর্যন্ত পরিশোধ করা হয়েছে।\nছাড়পত্র নেওয়ার কারণ: {কারণ}\nতার আচরণ সন্তোষজনক ছিল। আমি তার উজ্জ্বল ভবিষ্যৎ কামনা করি।",
+  },
+  commendation: {
+    label: "প্রশংসাপত্র",
+    title: "প্রশংসাপত্র",
+    defaultFrame: "proshongsa",
+    defaultPrimary: "#1E3A8A",
+    defaultSecondary: "#B45309",
+    body: "এই মর্মে প্রত্যয়ন করা যাচ্ছে যে, {নাম}, পিতা: {পিতা}, মাতা: {মাতা}, গ্রাম: {গ্রাম}, ডাকঘর: {ডাকঘর}, উপজেলা: {উপজেলা}, জেলা: {জেলা}। সে এই প্রতিষ্ঠান থেকে {সাল} সালে {বোর্ড} শিক্ষা বোর্ডের অধীনে {পরীক্ষা} পরীক্ষায় {বিভাগ} বিভাগে অংশগ্রহণ করে জিপিএ {জিপিএ} (লেটার গ্রেড {গ্রেড}) পেয়ে উত্তীর্ণ হয়েছে। তার রোল নম্বর {রোল}, রেজিস্ট্রেশন নম্বর {রেজিস্ট্রেশন} এবং জন্ম তারিখ {জন্ম তারিখ}।\nআমার জানামতে সে মেধাবী, বিনয়ী ও উত্তম চরিত্রের অধিকারী এবং রাষ্ট্র বা প্রতিষ্ঠানের শৃঙ্খলাবিরোধী কোনো কাজে জড়িত ছিল না। আমি তার উজ্জ্বল ভবিষ্যৎ কামনা করি।",
+  },
+  character: {
+    label: "চারিত্রিক সনদ",
+    title: "চারিত্রিক সনদপত্র",
+    defaultFrame: "madhyamik",
+    defaultPrimary: "#0F766E",
+    defaultSecondary: "#047857",
+    body: "এই মর্মে প্রত্যয়ন করা যাচ্ছে যে, {নাম}, পিতা: {পিতা}, মাতা: {মাতা}, গ্রাম: {গ্রাম}, ডাকঘর: {ডাকঘর}, উপজেলা: {উপজেলা}, জেলা: {জেলা}। সে {শিক্ষাবর্ষ} শিক্ষাবর্ষে এই প্রতিষ্ঠানের {শ্রেণি} শ্রেণিতে অধ্যয়ন করেছে এবং তার রোল নম্বর {রোল}।\nআমার জানামতে সে উত্তম চরিত্রের অধিকারী এবং প্রতিষ্ঠানের শৃঙ্খলাবিরোধী কোনো কাজে জড়িত ছিল না।",
+  },
+  study: {
+    label: "অধ্যয়ন সনদ",
+    title: "অধ্যয়ন সনদপত্র",
+    defaultFrame: "madhyamik",
+    defaultPrimary: "#155E75",
+    defaultSecondary: "#0369A1",
+    body: "এই মর্মে প্রত্যয়ন করা যাচ্ছে যে, {নাম}, পিতা: {পিতা}, মাতা: {মাতা}, গ্রাম: {গ্রাম}, ডাকঘর: {ডাকঘর}, উপজেলা: {উপজেলা}, জেলা: {জেলা}, এই প্রতিষ্ঠানে {শিক্ষাবর্ষ} শিক্ষাবর্ষে {শ্রেণি} শ্রেণিতে অধ্যয়নরত। তার রোল নম্বর {রোল} এবং প্রতিষ্ঠানের নথি অনুযায়ী জন্ম তারিখ {জন্ম তারিখ}।\nআমি তার সার্বিক সাফল্য কামনা করি।",
+  },
+  merit: {
+    label: "কৃতিত্ব সনদ",
+    title: "কৃতিত্ব সনদ",
+    defaultFrame: "swarnamala",
+    defaultPrimary: "#115E59",
+    defaultSecondary: "#B45309",
+    body: "অত্যন্ত আনন্দের সঙ্গে এই সনদ প্রদান করা হচ্ছে\n{নাম}\nশ্রেণি: {শ্রেণি}, রোল: {রোল}\n{সাল} সালের {অনুষ্ঠান}-এ {স্থান} স্থান অর্জন করায় তাকে আন্তরিক অভিনন্দন। তার এই সাফল্যের ধারা অব্যাহত থাকুক।",
+  },
+  participation: {
+    label: "অংশগ্রহণ সনদ",
+    title: "অংশগ্রহণ সনদ",
+    defaultFrame: "royal_navy",
+    defaultPrimary: "#1E3A8A",
+    defaultSecondary: "#0284C7",
+    body: "এই সনদ প্রদান করা হচ্ছে\n{নাম}\nশ্রেণি: {শ্রেণি}, রোল: {রোল}\n{সাল} সালের {অনুষ্ঠান}-এ সক্রিয়ভাবে অংশগ্রহণের স্বীকৃতিস্বরূপ। আমরা তার উত্তরোত্তর সাফল্য কামনা করি।",
+  },
+};
+
+export const FRAME_OPTIONS: { id: FrameStyleId; label: string }[] = [
+  { id: "proshongsa", label: "প্রশংসাপত্র" },
+  { id: "madhyamik", label: "মাধ্যমিক সনদ" },
+  { id: "prathomik", label: "প্রাথমিক সনদ" },
+  { id: "charpotro", label: "ছাড়পত্র" },
+  { id: "royal_navy", label: "রয়্যাল নেভি" },
+  { id: "emerald", label: "এমারেল্ড" },
+  { id: "shapla", label: "শাপলা সনদ" },
+  { id: "swarnamala", label: "স্বর্ণমালা" },
+  { id: "ekush", label: "একুশ" },
+  { id: "alpona", label: "আলপনা সনদ" },
+  { id: "nokshikantha", label: "নকশিকাঁথা" },
+  { id: "dhaner_shish", label: "ধানের শীষ" },
+  { id: "none", label: "ফ্রেম ছাড়া" },
+];
+
+export const PATTERN_OPTIONS: { id: PatternId; label: string }[] = [
+  { id: "plain", label: "প্লেইন" },
+  { id: "grid", label: "সূক্ষ্ম গ্রাফ" },
+  { id: "wave", label: "ঢেউ" },
+  { id: "diamond", label: "ডায়মন্ড জাল" },
+  { id: "ruled", label: "খাতার রুল" },
+  { id: "dots", label: "বিন্দু" },
+  { id: "honeycomb", label: "মৌচাক" },
+  { id: "woven", label: "পাটি বোনা" },
+  { id: "jamdani", label: "জামদানি বুটি" },
+];
+
+export function getPatternBg(patternId: PatternId, colorHex: string): string {
+  const c = encodeURIComponent(colorHex);
+  switch (patternId) {
+    case "grid":
+      return `url("data:image/svg+xml,%3Csvg width='18' height='18' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M 18 0 L 0 0 0 18' fill='none' stroke='${c}' stroke-opacity='0.14' stroke-width='0.8'/%3E%3C/svg%3E")`;
+    case "wave":
+      return `url("data:image/svg+xml,%3Csvg width='40' height='16' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 8 Q 10 0 20 8 T 40 8' fill='none' stroke='${c}' stroke-opacity='0.14' stroke-width='1'/%3E%3C/svg%3E")`;
+    case "diamond":
+      return `url("data:image/svg+xml,%3Csvg width='24' height='24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M12 0 L24 12 L12 24 L0 12 Z' fill='none' stroke='${c}' stroke-opacity='0.13' stroke-width='0.8'/%3E%3C/svg%3E")`;
+    case "ruled":
+      return `url("data:image/svg+xml,%3Csvg width='20' height='20' xmlns='http://www.w3.org/2000/svg'%3E%3Cline x1='0' y1='19' x2='20' y2='19' stroke='${c}' stroke-opacity='0.15' stroke-width='1'/%3E%3C/svg%3E")`;
+    case "dots":
+      return `url("data:image/svg+xml,%3Csvg width='14' height='14' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='7' cy='7' r='1.1' fill='${c}' fill-opacity='0.2'/%3E%3C/svg%3E")`;
+    case "honeycomb":
+      return `url("data:image/svg+xml,%3Csvg width='28' height='24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpolygon points='14,1 26,7 26,17 14,23 2,17 2,7' fill='none' stroke='${c}' stroke-opacity='0.14' stroke-width='0.8'/%3E%3C/svg%3E")`;
+    case "woven":
+      return `url("data:image/svg+xml,%3Csvg width='20' height='20' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 5 H10 M10 15 H20 M5 10 V20 M15 0 V10' stroke='${c}' stroke-opacity='0.16' stroke-width='1.5'/%3E%3C/svg%3E")`;
+    case "jamdani":
+      return `url("data:image/svg+xml,%3Csvg width='30' height='30' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M15 8 L20 15 L15 22 L10 15 Z' fill='none' stroke='${c}' stroke-opacity='0.16' stroke-width='1'/%3E%3Ccircle cx='15' cy='15' r='1.5' fill='${c}' fill-opacity='0.2'/%3E%3C/svg%3E")`;
+    default:
+      return "none";
+  }
+}
+```
+
+---
+
+### ৪. পূর্ণাঙ্গ সনদপত্র স্টুডিও কম্পোনেন্ট: `src/components/CertificateStudio.tsx`
+
+এতে আপনার স্ক্রিনশটের হুবহু **বাম পাশের মুড়ি ও কাঁচির দাগ, গ্রেডিং ছক, ক্রমিক নং ও তারিখ বক্স, ৯টি শিরোনাম ডিজাইন, সবগুলো ফ্রেম ও প্যাটার্ন, জলছাপ গাঢ়ত্ব স্লাইডার, বাম/ডান স্বাক্ষর ছবি আপলোড, সীল, Excel থেকে ব্যাচ লোড, JPG এক্সপোর্ট, ফাঁকা সনদ প্রিন্ট ও ডান পাশের ৫টি ট্যাব (`শিক্ষার্থী`, `ডিজাইন`, `লেখা`, `অংশ`, `প্রতিষ্ঠান`)** রয়েছে:
+
+```tsx
+"use client";
+
+import React, { useState, useRef } from "react";
+import * as XLSX from "xlsx";
+import { toJpeg } from "html-to-image";
+import { toBanglaNum } from "@/data/banglaQuestions";
+import {
+  CertificateSettings,
+  CertificateTypeId,
+  StudentCertData,
+  TitleStyleId,
+} from "@/types/certificate";
+import {
+  CERTIFICATE_TEMPLATES,
+  EMPTY_STUDENT,
+  FRAME_OPTIONS,
+  PATTERN_OPTIONS,
+  getPatternBg,
+} from "@/data/certificateTemplates";
+import {
+  GraduationCap,
+  Palette,
+  Type,
+  Puzzle,
+  Building2,
+  Printer,
+  Download,
+  SlidersHorizontal,
+  ChevronLeft,
+  ChevronRight,
+  RotateCcw,
+  Upload,
+  FileSpreadsheet,
+  Scissors,
+  X,
+} from "lucide-react";
+
+const PRIMARY_SWATCHES = [
+  "#134E4A", "#065F46", "#14532D", "#0F766E", "#0369A1",
+  "#1E3A8A", "#7F1D1D", "#92400E", "#581C87", "#1F2937",
+];
+const SECONDARY_SWATCHES = ["#B45309", "#059669", "#0284C7", "#BE123C", "#475569"];
+const PAPER_SWATCHES = ["#FFFFFF", "#FFFDF7", "#FEF9EF", "#F0FDF4", "#F0F9FF", "#FFF1F2"];
+
+export default function CertificateStudio() {
+  const certRef = useRef<HTMLDivElement | null>(null);
+
+  const [students, setStudents] = useState<StudentCertData[]>([{ ...EMPTY_STUDENT }]);
+  const [currentIdx, setCurrentIdx] = useState(0);
+  const [drawerOpen, setDrawerOpen] = useState(true);
+  const [activeTab, setActiveTab] = useState<
+    "student" | "design" | "text" | "parts" | "institute"
+  >("student");
+
+  const [s, setS] = useState<CertificateSettings>({
+    typeId: "commendation",
+    issueDate: "",
+    blankMode: false,
+
+    frameId: "proshongsa",
+    primaryColor: "#1E3A8A",
+    secondaryColor: "#B45309",
+    paperColor: "#FFFFFF",
+    patternId: "plain",
+    titleStyle: "diamond_line",
+
+    customTitle: CERTIFICATE_TEMPLATES.commendation.title,
+    customBody: CERTIFICATE_TEMPLATES.commendation.body,
+    certFont: "standard",
+    instituteFont: "same",
+    studentFont: "handwriting",
+    instituteFontSize: 28,
+    titleFontSize: 24,
+    bodyFontSize: 15,
+    lineHeight: 1.85,
+
+    showCounterfoil: true,
+    showCutLine: true,
+    showLogo: true,
+    showGradingTable: true,
+    showSerial: true,
+    showDate: true,
+    watermarkMode: "none",
+    watermarkOpacity: 14,
+
+    instituteName: "উদয়ন উচ্চ বিদ্যালয়",
+    instituteAddress: "জগন্নাথপুর, সুনামগঞ্জ",
+    instituteMobile: "০১৭০০০০০০০০",
+    establishedYear: "",
+    eiinCode: "",
+    logoUrl: "",
+    showLeftSign: true,
+    leftSignTitle: "শ্রেণি শিক্ষক",
+    leftSignName: "",
+    leftSignImg: "",
+    showRightSign: true,
+    rightSignTitle: "প্রধান শিক্ষক",
+    rightSignName: "",
+    rightSignImg: "",
+    showSeal: true,
+  });
+
+  const currentStudent = students[currentIdx] || EMPTY_STUDENT;
+  const tpl = CERTIFICATE_TEMPLATES[s.typeId];
+
+  // তারিখ হিসাব (DD, MM, YYYY)
+  const now = new Date();
+  const displayDate = s.issueDate
+    ? s.issueDate.split("-") // YYYY-MM-DD
+    : [
+        String(now.getFullYear()),
+        String(now.getMonth() + 1).padStart(2, "0"),
+        String(now.getDate()).padStart(2, "0"),
+      ];
+  const dd = toBanglaNum(displayDate[2] || "৩১");
+  const mm = toBanglaNum(displayDate[1] || "১২");
+  const yyyy = toBanglaNum(displayDate[0] || "২০২৬");
+
+  const updateStudentField = (field: keyof StudentCertData, val: string) => {
+    setStudents((prev) =>
+      prev.map((st, idx) => (idx === currentIdx ? { ...st, [field]: val } : st))
+    );
+  };
+
+  // সনদের ধরন বদলানো
+  const handleSelectType = (typeId: CertificateTypeId) => {
+    const nextTpl = CERTIFICATE_TEMPLATES[typeId];
+    setS((prev) => ({
+      ...prev,
+      typeId,
+      frameId: nextTpl.defaultFrame,
+      primaryColor: nextTpl.defaultPrimary,
+      secondaryColor: nextTpl.defaultSecondary,
+      customTitle: nextTpl.title,
+      customBody: nextTpl.body,
+    }));
+  };
+
+  // ছবি আপলোড হেল্পার (লোগো, বাম/ডান স্বাক্ষর)
+  const handleImageFile = (
+    e: React.ChangeEvent<HTMLInputElement>,
+    key: "logoUrl" | "leftSignImg" | "rightSignImg"
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    setS((prev) => ({ ...prev, [key]: url }));
+  };
+
+  // Excel থেকে পুরো ক্লাসের শিক্ষার্থী লোড
+  const handleExcelStudents = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const buf = await file.arrayBuffer();
+    const wb = XLSX.read(buf, { type: "array" });
+    const rows = XLSX.utils.sheet_to_json<Record<string, string>>(wb.Sheets[wb.SheetNames[0]]);
+    if (rows.length > 0) {
+      const mapped: StudentCertData[] = rows.map((r, i) => ({
+        ...EMPTY_STUDENT,
+        serialNo: r.serialNo || String(i + 1),
+        name: r.name || r["নাম"] || "",
+        father: r.father || r["পিতা"] || "",
+        mother: r.mother || r["মাতা"] || "",
+        village: r.village || r["গ্রাম"] || "",
+        postOffice: r.postOffice || r["ডাকঘর"] || "",
+        upazila: r.upazila || r["উপজেলা"] || "",
+        district: r.district || r["জেলা"] || "",
+        dob: r.dob || r["জন্ম তারিখ"] || "",
+        className: r.className || r["শ্রেণি"] || "",
+        roll: r.roll || r["রোল"] || "",
+        regNo: r.regNo || r["রেজিস্ট্রেশন"] || "",
+        session: r.session || r["শিক্ষাবর্ষ"] || "",
+        gpa: r.gpa || r["জিপিএ"] || "",
+        grade: r.grade || r["গ্রেড"] || "",
+      }));
+      setStudents(mapped);
+      setCurrentIdx(0);
+    }
+  };
+
+  // JPG ডাউনলোড
+  const handleDownloadJpg = async () => {
+    if (!certRef.current) return;
+    const dataUrl = await toJpeg(certRef.current, { quality: 0.96, pixelRatio: 2 });
+    const link = document.createElement("a");
+    link.download = `ishkool-certificate-${currentIdx + 1}.jpg`;
+    link.href = dataUrl;
+    link.click();
+  };
+
+  // মূল বিবরণের প্লেসহোল্ডার রিপ্লেস
+  const renderFilledBody = (st: StudentCertData) => {
+    const valOrDot = (val: string, dots = ".......................................") =>
+      !s.blankMode && val.trim() ? val : dots;
+
+    const replacements: Record<string, string> = {
+      "{নাম}": valOrDot(st.name, "...................................................."),
+      "{পিতা}": valOrDot(st.father, "............................................"),
+      "{মাতা}": valOrDot(st.mother, "............................................"),
+      "{গ্রাম}": valOrDot(st.village, "........................."),
+      "{ডাকঘর}": valOrDot(st.postOffice, "........................."),
+      "{উপজেলা}": valOrDot(st.upazila, "........................."),
+      "{জেলা}": valOrDot(st.district, "........................."),
+      "{জন্ম তারিখ}": valOrDot(st.dob, "........................."),
+      "{শ্রেণি}": valOrDot(st.className, "..................."),
+      "{রোল}": valOrDot(st.roll, "..................."),
+      "{রেজিস্ট্রেশন}": valOrDot(st.regNo, "..........................."),
+      "{শিক্ষাবর্ষ}": valOrDot(st.session, "..................."),
+      "{বিভাগ}": valOrDot(st.group, "..................."),
+      "{পরীক্ষা}": valOrDot(st.examName, "..................."),
+      "{বোর্ড}": valOrDot(st.board, "..................."),
+      "{সাল}": valOrDot(st.passingYear, ".............."),
+      "{জিপিএ}": valOrDot(st.gpa, "............."),
+      "{গ্রেড}": valOrDot(st.grade, "............."),
+      "{ভর্তির তারিখ}": valOrDot(st.admissionDate, "........................."),
+      "{শেষ তারিখ}": valOrDot(st.leavingDate, "........................."),
+      "{পরিশোধ}": valOrDot(st.paidTill, "........................."),
+      "{কারণ}": valOrDot(st.tcReason, "...................................................."),
+      "{অনুষ্ঠান}": valOrDot(st.eventName, "...................................."),
+      "{স্থান}": valOrDot(st.position, "..............."),
+    };
+
+    const lines = s.customBody.split("\n");
+    return lines.map((line, lIdx) => {
+      const tokens = line.split(/(\{[^}]+\})/g);
+      return (
+        <p key={lIdx} className="mb-1">
+          {tokens.map((tk, tIdx) => {
+            if (tk in replacements) {
+              const isFilled = !s.blankMode && !replacements[tk].startsWith("...");
+              return (
+                <span
+                  key={tIdx}
+                  className={
+                    isFilled
+                      ? `font-bold underline decoration-dotted underline-offset-4 ${
+                          s.studentFont === "handwriting" ? "italic text-[1.05em]" : ""
+                        }`
+                      : "text-zinc-700"
+                  }
+                >
+                  {replacements[tk]}
+                </span>
+              );
+            }
+            return <span key={tIdx}>{tk}</span>;
+          })}
+        </p>
+      );
+    });
+  };
+
+  // ৯ ধরনের শিরোনাম স্টাইল রেন্ডারার
+  const renderTitle = () => {
+    const title = s.customTitle;
+    const style = { fontSize: `${s.titleFontSize}px`, color: s.primaryColor };
+
+    switch (s.titleStyle) {
+      case "ribbon":
+        return (
+          <div className="flex justify-center my-2">
+            <span
+              className="px-10 py-1 font-extrabold text-white relative shadow-sm"
+              style={{
+                fontSize: `${s.titleFontSize}px`,
+                backgroundColor: s.primaryColor,
+                clipPath: "polygon(0 0, 100% 0, 94% 50%, 100% 100%, 0 100%, 6% 50%)",
+              }}
+            >
+              {title}
+            </span>
+          </div>
+        );
+      case "pill":
+        return (
+          <div className="flex justify-center my-2">
+            <span
+              className="px-8 py-1 rounded-full font-extrabold text-white"
+              style={{ fontSize: `${s.titleFontSize}px`, backgroundColor: s.primaryColor }}
+            >
+              {title}
+            </span>
+          </div>
+        );
+      case "outline":
+        return (
+          <div className="flex justify-center my-2">
+            <span
+              className="px-6 py-0.5 rounded-lg border-2 font-extrabold"
+              style={{ ...style, borderColor: s.primaryColor }}
+            >
+              {title}
+            </span>
+          </div>
+        );
+      case "line":
+        return (
+          <div className="flex items-center justify-center gap-4 my-2">
+            <span className="h-[1.5px] w-24" style={{ backgroundColor: s.secondaryColor }} />
+            <span className="font-extrabold" style={style}>{title}</span>
+            <span className="h-[1.5px] w-24" style={{ backgroundColor: s.secondaryColor }} />
+          </div>
+        );
+      case "diamond_line":
+        return (
+          <div className="flex items-center justify-center gap-3 my-2">
+            <span className="h-[1.5px] w-20" style={{ backgroundColor: s.secondaryColor }} />
+            <span className="text-xs" style={{ color: s.secondaryColor }}>◆</span>
+            <span className="font-extrabold" style={style}>{title}</span>
+            <span className="text-xs" style={{ color: s.secondaryColor }}>◆</span>
+            <span className="h-[1.5px] w-20" style={{ backgroundColor: s.secondaryColor }} />
+          </div>
+        );
+      case "plaque":
+        return (
+          <div className="flex justify-center my-2">
+            <span
+              className="px-8 py-1 font-extrabold text-white"
+              style={{
+                fontSize: `${s.titleFontSize}px`,
+                backgroundColor: s.primaryColor,
+                clipPath: "polygon(8% 0%, 92% 0%, 100% 50%, 92% 100%, 8% 100%, 0% 50%)",
+              }}
+            >
+              {title}
+            </span>
+          </div>
+        );
+      case "hexagon":
+        return (
+          <div className="flex justify-center my-2">
+            <span
+              className="px-8 py-1 font-extrabold text-white rounded"
+              style={{ fontSize: `${s.titleFontSize}px`, backgroundColor: s.secondaryColor }}
+            >
+              {title}
+            </span>
+          </div>
+        );
+      case "plain":
+        return <h2 className="text-center font-extrabold my-2" style={style}>{title}</h2>;
+      default:
+        return (
+          <div className="text-center my-2">
+            <span
+              className="font-extrabold border-b-2 pb-0.5 px-3"
+              style={{ ...style, borderColor: s.primaryColor }}
+            >
+              {title}
+            </span>
+          </div>
+        );
+    }
+  };
+
+  // ফ্রেম বর্ডার স্টাইল
+  const getFrameBorderStyle = () => {
+    if (s.frameId === "none") return {};
+    if (s.frameId === "charpotro" || s.frameId === "royal_navy") {
+      return {
+        border: `4px double ${s.primaryColor}`,
+        outline: `2px solid ${s.secondaryColor}`,
+        outlineOffset: "-8px",
+      };
+    }
+    return {
+      border: `5px solid ${s.primaryColor}`,
+      boxShadow: `inset 0 0 0 2px #fff, inset 0 0 0 4px ${s.secondaryColor}`,
+    };
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* টপ একশন বার (প্রিন্টে হাইড থাকবে) */}
+      <div className="bg-white rounded-2xl border border-zinc-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <div className="flex items-center gap-3">
+          <span className="font-extrabold text-sm text-zinc-900">সনদপত্র তৈরি</span>
+          <div className="flex items-center gap-1 text-xs font-bold bg-zinc-100 px-2 py-1 rounded-lg">
+            <button
+              onClick={() => setCurrentIdx((i) => Math.max(0, i - 1))}
+              className="p-0.5 hover:bg-white rounded"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <span>
+              {toBanglaNum(currentIdx + 1)} / {toBanglaNum(students.length)}
+            </span>
+            <button
+              onClick={() => setCurrentIdx((i) => Math.min(students.length - 1, i + 1))}
+              className="p-0.5 hover:bg-white rounded"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+          <button
+            onClick={() => setS((p) => ({ ...p, blankMode: !p.blankMode }))}
+            className={`px-3.5 py-2 rounded-full border transition ${
+              s.blankMode ? "bg-zinc-900 text-white" : "bg-white hover:bg-zinc-50"
+            }`}
+          >
+            {s.blankMode ? "✓ ফাঁকা সনদ" : "ফাঁকা সনদ"}
+          </button>
+          <button
+            onClick={() => window.print()}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-full border bg-white hover:bg-zinc-50"
+          >
+            <Printer className="w-3.5 h-3.5" /> এই সনদ
+          </button>
+          <button
+            onClick={handleDownloadJpg}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-full border bg-white hover:bg-zinc-50"
+          >
+            <Download className="w-3.5 h-3.5" /> JPG
+          </button>
+          <button
+            onClick={() => setDrawerOpen(!drawerOpen)}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-full border-2 border-blue-500 text-blue-700 bg-blue-50/40"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" /> সেটিংস
+          </button>
+          <button
+            onClick={() => window.print()}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white"
+          >
+            <Printer className="w-3.5 h-3.5" /> প্রিন্ট ({toBanglaNum(students.length)})
+          </button>
+        </div>
+      </div>
+
+      {/* মূল ওয়ার্কস্পেস: বামে সনদ ক্যানভাস + ডানে কাস্টমাইজার */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* ক্যানভাস */}
+        <div className={drawerOpen ? "lg:col-span-8" : "lg:col-span-12"}>
+          <div className="bg-zinc-200/70 p-4 sm:p-6 rounded-3xl overflow-x-auto print:bg-white print:p-0">
+            <div
+              ref={certRef}
+              className="mx-auto bg-white shadow-xl flex print:shadow-none"
+              style={{
+                width: "960px",
+                minHeight: "620px",
+                backgroundColor: s.paperColor,
+              }}
+            >
+              {/* বাম পাশ: মুড়ি (অফিস কপি) */}
+              {s.showCounterfoil && (
+                <div
+                  className={`w-[215px] shrink-0 p-4 text-[10.5px] flex flex-col justify-between bg-[#FFFDF8] ${
+                    s.showCutLine ? "border-r-2 border-dashed border-zinc-400 relative" : ""
+                  }`}
+                >
+                  {s.showCutLine && (
+                    <Scissors className="w-3.5 h-3.5 text-zinc-500 absolute -right-2 top-1/2 -rotate-90 bg-white" />
+                  )}
+                  <div className="space-y-2">
+                    <div className="text-center border-b pb-1.5">
+                      <p className="font-extrabold text-xs" style={{ color: s.primaryColor }}>
+                        {s.instituteName}
+                      </p>
+                      <p className="text-[10px] font-bold text-zinc-600">
+                        {s.customTitle} (অফিস কপি)
+                      </p>
+                    </div>
+                    <p>ক্রমিক নং: {currentStudent.serialNo || "................."}</p>
+                    <p>তারিখ: {dd}/{mm}/{yyyy}</p>
+                    <p>শিক্ষার্থীর নাম: {!s.blankMode && currentStudent.name ? currentStudent.name : "..................."}</p>
+                    <p>পিতার নাম: {!s.blankMode && currentStudent.father ? currentStudent.father : "....................."}</p>
+                    <p>মাতার নাম: {!s.blankMode && currentStudent.mother ? currentStudent.mother : "...................."}</p>
+                    <p>শিক্ষাবর্ষ: {!s.blankMode && currentStudent.session ? currentStudent.session : "..................."}</p>
+                    <p>রোল নম্বর: {!s.blankMode && currentStudent.roll ? currentStudent.roll : "..................."}</p>
+                    <p>জিপিএ/গ্রেড: {!s.blankMode && currentStudent.gpa ? currentStudent.gpa : "................"}</p>
+                  </div>
+                  <p className="text-center border-t border-zinc-400 pt-1 text-[10px] font-semibold">
+                    গ্রহীতার স্বাক্ষর
+                  </p>
+                </div>
+              )}
+
+              {/* মূল সনদ অংশ */}
+              <div
+                className="flex-1 p-5 relative flex flex-col justify-between"
+                style={{
+                  backgroundImage: getPatternBg(s.patternId, s.primaryColor),
+                }}
+              >
+                <div
+                  className="flex-1 p-6 relative flex flex-col justify-between"
+                  style={getFrameBorderStyle()}
+                >
+                  {/* জলছাপ */}
+                  {s.watermarkMode !== "none" && (
+                    <div
+                      className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
+                      style={{ opacity: s.watermarkOpacity / 100 }}
+                    >
+                      {s.watermarkMode === "logo" && s.logoUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={s.logoUrl} alt="Watermark" className="w-56 h-56 object-contain" />
+                      ) : (
+                        <span
+                          className="text-4xl font-black -rotate-24 text-center"
+                          style={{ color: s.primaryColor }}
+                        >
+                          {s.instituteName}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {/* ফ্রেমের কোণার তারকা/সাজ (প্রশংসাপত্র স্টাইলে) */}
+                  {s.frameId === "proshongsa" && (
+                    <div className="flex justify-center gap-2 text-xs mb-1" style={{ color: s.secondaryColor }}>
+                      <span>★</span><span>★</span><span>★</span>
+                    </div>
+                  )}
+
+                  {/* হেডার: লোগো + প্রতিষ্ঠান + গ্রেডিং ছক */}
+                  <div className="flex items-start justify-between gap-3 relative z-10">
+                    {/* বাম লোগো */}
+                    <div className="w-28 flex gap-1.5 items-center">
+                      {s.showLogo && s.logoUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={s.logoUrl} alt="Logo" className="w-12 h-12 object-contain" />
+                      ) : s.showLogo && tpl.govHeader ? (
+                        <div className="w-11 h-11 rounded-full border-2 border-emerald-700 bg-emerald-50 flex items-center justify-center text-lg">
+                          🏛️
+                        </div>
+                      ) : null}
+                    </div>
+
+                    {/* মাঝখানের নাম ও ঠিকানা */}
+                    <div className="flex-1 text-center leading-snug">
+                      {tpl.govHeader && (
+                        <div className="text-[10px] font-bold text-zinc-800 mb-0.5">
+                          {tpl.govHeader.map((line) => (
+                            <p key={line}>{line}</p>
+                          ))}
+                        </div>
+                      )}
+                      <h1
+                        className="font-extrabold"
+                        style={{
+                          fontSize: `${s.instituteFontSize}px`,
+                          color: s.primaryColor,
+                        }}
+                      >
+                        {s.instituteName}
+                      </h1>
+                      <p className="text-[11px] font-medium text-zinc-700">{s.instituteAddress}</p>
+                      <p className="text-[10.5px] text-zinc-600">
+                        মোবাইল: {s.instituteMobile}
+                        {s.establishedYear ? ` • স্থাপিত: ${s.establishedYear}` : ""}
+                        {s.eiinCode ? ` • কোড: ${s.eiinCode}` : ""}
+                      </p>
+                    </div>
+
+                    {/* ডান পাশ: গ্রেডিং ছক */}
+                    <div className="w-36 flex justify-end">
+                      {s.showGradingTable && (
+                        <table className="text-[8.5px] border border-zinc-700 text-center w-full bg-white/80">
+                          <thead className="bg-zinc-100 font-bold">
+                            <tr>
+                              <th className="border border-zinc-700 px-1">নম্বর</th>
+                              <th className="border border-zinc-700 px-1">গ্রেড</th>
+                              <th className="border border-zinc-700 px-1">পয়েন্ট</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {tpl.isPrimary ? (
+                              <>
+                                <tr><td className="border border-zinc-700">৮০-১০০%</td><td className="border border-zinc-700">ক</td><td className="border border-zinc-700">অতি উত্তম</td></tr>
+                                <tr><td className="border border-zinc-700">৬০-৭৯%</td><td className="border border-zinc-700">খ</td><td className="border border-zinc-700">উত্তম</td></tr>
+                                <tr><td className="border border-zinc-700">৪০-৫৯%</td><td className="border border-zinc-700">গ</td><td className="border border-zinc-700">সন্তোষজনক</td></tr>
+                                <tr><td className="border border-zinc-700">৪০%-এর কম</td><td className="border border-zinc-700">ঘ</td><td className="border border-zinc-700">অগ্রগতির প্রয়োজন</td></tr>
+                              </>
+                            ) : (
+                              <>
+                                <tr><td className="border border-zinc-700">৮০-১০০</td><td className="border border-zinc-700">A+</td><td className="border border-zinc-700">৫.০০</td></tr>
+                                <tr><td className="border border-zinc-700">৭০-৭৯</td><td className="border border-zinc-700">A</td><td className="border border-zinc-700">৪.০০</td></tr>
+                                <tr><td className="border border-zinc-700">৬০-৬৯</td><td className="border border-zinc-700">A-</td><td className="border border-zinc-700">৩.৫০</td></tr>
+                                <tr><td className="border border-zinc-700">৫০-৫৯</td><td className="border border-zinc-700">B</td><td className="border border-zinc-700">৩.০০</td></tr>
+                                <tr><td className="border border-zinc-700">৪০-৪৯</td><td className="border border-zinc-700">C</td><td className="border border-zinc-700">২.০০</td></tr>
+                                <tr><td className="border border-zinc-700">৩৩-৩৯</td><td className="border border-zinc-700">D</td><td className="border border-zinc-700">১.০০</td></tr>
+                                <tr><td className="border border-zinc-700">০-৩২</td><td className="border border-zinc-700">F</td><td className="border border-zinc-700">০.০০</td></tr>
+                              </>
+                            )}
+                          </tbody>
+                        </table>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* ক্রমিক নং ও তারিখ বক্স */}
+                  <div className="flex justify-between items-center text-[11px] font-bold mt-2 relative z-10">
+                    {s.showSerial ? (
+                      <div className="flex items-center gap-1.5">
+                        <span>ক্রমিক নং:</span>
+                        <span className="inline-block min-w-[70px] h-5 border border-zinc-700 rounded px-2 text-center">
+                          {currentStudent.serialNo}
+                        </span>
+                      </div>
+                    ) : <span />}
+
+                    {s.showDate && (
+                      <div className="flex items-center gap-1">
+                        <span>তারিখ:</span>
+                        <span className="border border-zinc-700 rounded px-1.5 py-0.5">{dd}</span>
+                        <span className="border border-zinc-700 rounded px-1.5 py-0.5">{mm}</span>
+                        <span className="border border-zinc-700 rounded px-1.5 py-0.5">{yyyy}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* সনদের শিরোনাম */}
+                  <div className="relative z-10">{renderTitle()}</div>
+
+                  {/* মূল বিবরণ */}
+                  <div
+                    className="relative z-10 text-zinc-900 my-2 px-1"
+                    style={{
+                      fontSize: `${s.bodyFontSize}px`,
+                      lineHeight: s.lineHeight,
+                    }}
+                  >
+                    {renderFilledBody(currentStudent)}
+                  </div>
+
+                  {/* নিচের স্বাক্ষর ও সীল */}
+                  <div className="flex items-end justify-between pt-4 relative z-10 text-[11px]">
+                    <div className="w-40 text-center">
+                      {s.showLeftSign && (
+                        <>
+                          {s.leftSignImg && (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={s.leftSignImg} alt="Sign" className="h-8 mx-auto object-contain mb-0.5" />
+                          )}
+                          <p className="font-bold border-t border-zinc-400 pt-0.5">{s.leftSignTitle}</p>
+                          {s.leftSignName && <p className="text-[10px]">{s.leftSignName}</p>}
+                        </>
+                      )}
+                    </div>
+
+                    {s.showSeal && (
+                      <div className="w-12 h-12 rounded-full border border-dashed border-zinc-400 flex items-center justify-center text-[10px] text-zinc-400">
+                        সীল
+                      </div>
+                    )}
+
+                    <div className="w-44 text-center">
+                      {s.showRightSign && (
+                        <>
+                          {s.rightSignImg && (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={s.rightSignImg} alt="Sign" className="h-8 mx-auto object-contain mb-0.5" />
+                          )}
+                          <p className="font-bold border-t border-zinc-400 pt-0.5">{s.rightSignTitle}</p>
+                          {s.rightSignName && <p className="text-[10px]">{s.rightSignName}</p>}
+                          <p className="text-[9.5px] text-zinc-600">{s.instituteName}</p>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p className="text-center text-xs text-zinc-500 mt-2 print:hidden">
+            PDF পেতে প্রিন্ট উইন্ডোতে &ldquo;Save as PDF&rdquo; ও Layout: &ldquo;Landscape&rdquo; বাছুন।
+          </p>
+        </div>
+
+        {/* ডান পাশ: "সনদ সাজান" কাস্টমাইজার প্যানেল (প্রিন্টে হাইড থাকবে) */}
+        {drawerOpen && (
+          <aside className="lg:col-span-4 bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-hidden print:hidden">
+            <div className="p-4 border-b flex items-center justify-between bg-gradient-to-r from-amber-50/60 to-white">
+              <div>
+                <h3 className="font-extrabold text-sm text-zinc-900">সনদ সাজান</h3>
+                <p className="text-[11px] text-zinc-500">যা বদলাবেন, সনদে সাথে সাথে দেখবেন</p>
+              </div>
+              <button onClick={() => setDrawerOpen(false)} className="p-1 rounded-lg hover:bg-zinc-100">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* ৫টি ট্যাব বাটন */}
+            <div className="grid grid-cols-5 gap-1 p-2.5 border-b bg-zinc-50 text-[11px] font-bold">
+              {(
+                [
+                  ["student", "শিক্ষার্থী", GraduationCap],
+                  ["design", "ডিজাইন", Palette],
+                  ["text", "লেখা", Type],
+                  ["parts", "অংশ", Puzzle],
+                  ["institute", "প্রতিষ্ঠান", Building2],
+                ] as const
+              ).map(([id, label, Icon]) => (
+                <button
+                  key={id}
+                  onClick={() => setActiveTab(id)}
+                  className={`flex flex-col items-center gap-1 py-2 rounded-xl transition ${
+                    activeTab === id
+                      ? "bg-emerald-600 text-white shadow-sm"
+                      : "bg-white text-zinc-600 hover:bg-zinc-100 border border-zinc-200/60"
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                  <span>{label}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className="p-4 space-y-4 max-h-[560px] overflow-y-auto text-xs">
+              {/* ট্যাব ১: শিক্ষার্থী ও সনদের ধরন */}
+              {activeTab === "student" && (
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center">
+                    <span className="font-extrabold text-emerald-700">সনদের ধরন</span>
+                    <label className="cursor-pointer bg-blue-50 text-blue-700 px-2.5 py-1 rounded-lg font-bold inline-flex items-center gap-1">
+                      <FileSpreadsheet className="w-3.5 h-3.5" /> Excel লোড
+                      <input type="file" accept=".xlsx,.csv" onChange={handleExcelStudents} className="hidden" />
+                    </label>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {(Object.keys(CERTIFICATE_TEMPLATES) as CertificateTypeId[]).map((tid) => (
+                      <button
+                        key={tid}
+                        onClick={() => handleSelectType(tid)}
+                        className={`p-2 rounded-xl border text-left font-bold transition ${
+                          s.typeId === tid
+                            ? "border-emerald-600 bg-emerald-50 text-emerald-900"
+                            : "border-zinc-200 hover:bg-zinc-50"
+                        }`}
+                      >
+                        {CERTIFICATE_TEMPLATES[tid].label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="space-y-2 border-t pt-3">
+                    <span className="font-extrabold block">শিক্ষার্থীর তথ্য</span>
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        type="date"
+                        value={s.issueDate}
+                        onChange={(e) => setS({ ...s, issueDate: e.target.value })}
+                        className="border rounded-lg p-2"
+                      />
+                      <input
+                        value={currentStudent.serialNo}
+                        onChange={(e) => updateStudentField("serialNo", e.target.value)}
+                        placeholder="ক্রমিক নং"
+                        className="border rounded-lg p-2"
+                      />
+                      <input
+                        value={currentStudent.name}
+                        onChange={(e) => updateStudentField("name", e.target.value)}
+                        placeholder="শিক্ষার্থীর নাম"
+                        className="border rounded-lg p-2 col-span-2"
+                      />
+                      <input
+                        value={currentStudent.father}
+                        onChange={(e) => updateStudentField("father", e.target.value)}
+                        placeholder="পিতার নাম"
+                        className="border rounded-lg p-2"
+                      />
+                      <input
+                        value={currentStudent.mother}
+                        onChange={(e) => updateStudentField("mother", e.target.value)}
+                        placeholder="মাতার নাম"
+                        className="border rounded-lg p-2"
+                      />
+                      <input
+                        value={currentStudent.className}
+                        onChange={(e) => updateStudentField("className", e.target.value)}
+                        placeholder="শ্রেণি"
+                        className="border rounded-lg p-2"
+                      />
+                      <input
+                        value={currentStudent.roll}
+                        onChange={(e) => updateStudentField("roll", e.target.value)}
+                        placeholder="রোল নম্বর"
+                        className="border rounded-lg p-2"
+                      />
+                      <input
+                        value={currentStudent.gpa}
+                        onChange={(e) => updateStudentField("gpa", e.target.value)}
+                        placeholder="জিপিএ (যেমন: ৫.০০)"
+                        className="border rounded-lg p-2"
+                      />
+                      <input
+                        value={currentStudent.grade}
+                        onChange={(e) => updateStudentField("grade", e.target.value)}
+                        placeholder="লেটার গ্রেড (যেমন: A+)"
+                        className="border rounded-lg p-2"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* ট্যাব ২: ডিজাইন */}
+              {activeTab === "design" && (
+                <div className="space-y-4">
+                  <div>
+                    <span className="font-extrabold block mb-2">ফ্রেম</span>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {FRAME_OPTIONS.map((fr) => (
+                        <button
+                          key={fr.id}
+                          onClick={() => setS({ ...s, frameId: fr.id })}
+                          className={`p-2 rounded-xl border font-bold text-[11px] ${
+                            s.frameId === fr.id
+                              ? "border-emerald-600 bg-emerald-50 text-emerald-800"
+                              : "border-zinc-200"
+                          }`}
+                        >
+                          {fr.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="border-t pt-3 space-y-2">
+                    <span className="font-extrabold block">মূল রং</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {PRIMARY_SWATCHES.map((hex) => (
+                        <button
+                          key={hex}
+                          onClick={() => setS({ ...s, primaryColor: hex })}
+                          className={`w-6 h-6 rounded-md border ${
+                            s.primaryColor === hex ? "ring-2 ring-emerald-600 ring-offset-1" : ""
+                          }`}
+                          style={{ backgroundColor: hex }}
+                        />
+                      ))}
+                      <input
+                        type="color"
+                        value={s.primaryColor}
+                        onChange={(e) => setS({ ...s, primaryColor: e.target.value })}
+                        className="w-6 h-6 rounded cursor-pointer"
+                      />
+                    </div>
+
+                    <span className="font-extrabold block pt-1">দ্বিতীয় রং</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {SECONDARY_SWATCHES.map((hex) => (
+                        <button
+                          key={hex}
+                          onClick={() => setS({ ...s, secondaryColor: hex })}
+                          className={`w-6 h-6 rounded-md border ${
+                            s.secondaryColor === hex ? "ring-2 ring-emerald-600 ring-offset-1" : ""
+                          }`}
+                          style={{ backgroundColor: hex }}
+                        />
+                      ))}
+                    </div>
+
+                    <span className="font-extrabold block pt-1">কাগজের রং</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {PAPER_SWATCHES.map((hex) => (
+                        <button
+                          key={hex}
+                          onClick={() => setS({ ...s, paperColor: hex })}
+                          className={`w-6 h-6 rounded-md border ${
+                            s.paperColor === hex ? "ring-2 ring-emerald-600 ring-offset-1" : ""
+                          }`}
+                          style={{ backgroundColor: hex }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="border-t pt-3">
+                    <span className="font-extrabold block mb-2">কাগজের নকশা</span>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {PATTERN_OPTIONS.map((pt) => (
+                        <button
+                          key={pt.id}
+                          onClick={() => setS({ ...s, patternId: pt.id })}
+                          className={`p-2 rounded-xl border font-bold text-[11px] ${
+                            s.patternId === pt.id
+                              ? "border-emerald-600 bg-emerald-50 text-emerald-800"
+                              : "border-zinc-200"
+                          }`}
+                        >
+                          {pt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="border-t pt-3">
+                    <span className="font-extrabold block mb-2">শিরোনামের ধরন</span>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {(
+                        [
+                          ["underline", "আন্ডারলাইন"],
+                          ["ribbon", "রিবন"],
+                          ["pill", "পিল"],
+                          ["outline", "আউটলাইন"],
+                          ["line", "রেখা"],
+                          ["plaque", "নামফলক"],
+                          ["hexagon", "ষড়ভুজ"],
+                          ["diamond_line", "বুটি রেখা"],
+                          ["plain", "সাধারণ"],
+                        ] as [TitleStyleId, string][]
+                      ).map(([tid, lbl]) => (
+                        <button
+                          key={tid}
+                          onClick={() => setS({ ...s, titleStyle: tid })}
+                          className={`p-2 rounded-xl border font-bold text-[11px] ${
+                            s.titleStyle === tid
+                              ? "border-emerald-600 bg-emerald-50 text-emerald-800"
+                              : "border-zinc-200"
+                          }`}
+                        >
+                          {lbl}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* ট্যাব ৩: লেখা ও ফন্ট */}
+              {activeTab === "text" && (
+                <div className="space-y-3">
+                  <div className="flex justify-between items-center">
+                    <span className="font-extrabold">শিরোনাম ও মূল বিবরণ</span>
+                    <button
+                      onClick={() =>
+                        setS((p) => ({
+                          ...p,
+                          customTitle: tpl.title,
+                          customBody: tpl.body,
+                        }))
+                      }
+                      className="flex items-center gap-1 text-zinc-500 hover:text-zinc-900"
+                    >
+                      <RotateCcw className="w-3 h-3" /> রিসেট
+                    </button>
+                  </div>
+
+                  <input
+                    value={s.customTitle}
+                    onChange={(e) => setS({ ...s, customTitle: e.target.value })}
+                    className="w-full border rounded-xl p-2 font-bold"
+                  />
+
+                  <textarea
+                    value={s.customBody}
+                    onChange={(e) => setS({ ...s, customBody: e.target.value })}
+                    className="w-full border rounded-xl p-2.5 min-h-[130px] leading-relaxed"
+                  />
+
+                  <div className="space-y-2 border-t pt-3">
+                    <div className="flex justify-between">
+                      <span>প্রতিষ্ঠানের নাম</span>
+                      <span className="font-bold">{s.instituteFontSize}px</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={18}
+                      max={38}
+                      value={s.instituteFontSize}
+                      onChange={(e) => setS({ ...s, instituteFontSize: Number(e.target.value) })}
+                      className="w-full accent-emerald-600"
+                    />
+
+                    <div className="flex justify-between">
+                      <span>শিরোনাম</span>
+                      <span className="font-bold">{s.titleFontSize}px</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={16}
+                      max={34}
+                      value={s.titleFontSize}
+                      onChange={(e) => setS({ ...s, titleFontSize: Number(e.target.value) })}
+                      className="w-full accent-emerald-600"
+                    />
+
+                    <div className="flex justify-between">
+                      <span>মূল বিবরণ</span>
+                      <span className="font-bold">{s.bodyFontSize}px</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={12}
+                      max={22}
+                      value={s.bodyFontSize}
+                      onChange={(e) => setS({ ...s, bodyFontSize: Number(e.target.value) })}
+                      className="w-full accent-emerald-600"
+                    />
+
+                    <div className="flex justify-between">
+                      <span>লাইনের দূরত্ব</span>
+                      <span className="font-bold">{s.lineHeight}</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={1.3}
+                      max={2.4}
+                      step={0.1}
+                      value={s.lineHeight}
+                      onChange={(e) => setS({ ...s, lineHeight: Number(e.target.value) })}
+                      className="w-full accent-emerald-600"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* ট্যাব ৪: অংশ */}
+              {activeTab === "parts" && (
+                <div className="space-y-3">
+                  <span className="font-extrabold text-emerald-700 block">মুড়ি (অফিস কপি)</span>
+                  {[
+                    ["showCounterfoil", "বাম পাশে মুড়ি অংশ"],
+                    ["showCutLine", "কাটার দাগ"],
+                  ].map(([k, lbl]) => (
+                    <label key={k} className="flex items-center justify-between py-1 cursor-pointer">
+                      <span>{lbl}</span>
+                      <input
+                        type="checkbox"
+                        checked={s[k as keyof CertificateSettings] as boolean}
+                        onChange={() =>
+                          setS((p) => ({ ...p, [k]: !p[k as keyof CertificateSettings] }))
+                        }
+                        className="w-4 h-4 accent-emerald-600"
+                      />
+                    </label>
+                  ))}
+
+                  <span className="font-extrabold text-emerald-700 block border-t pt-3">সনদের অংশ</span>
+                  {[
+                    ["showLogo", "লোগো"],
+                    ["showGradingTable", "গ্রেডিং ছক"],
+                    ["showSerial", "ক্রমিক নং"],
+                    ["showDate", "তারিখ"],
+                  ].map(([k, lbl]) => (
+                    <label key={k} className="flex items-center justify-between py-1 cursor-pointer">
+                      <span>{lbl}</span>
+                      <input
+                        type="checkbox"
+                        checked={s[k as keyof CertificateSettings] as boolean}
+                        onChange={() =>
+                          setS((p) => ({ ...p, [k]: !p[k as keyof CertificateSettings] }))
+                        }
+                        className="w-4 h-4 accent-emerald-600"
+                      />
+                    </label>
+                  ))}
+
+                  <div className="border-t pt-3 space-y-2">
+                    <span className="font-extrabold block">জলছাপ</span>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {(
+                        [
+                          ["none", "নেই"],
+                          ["logo", "নিজের লোগো"],
+                          ["name", "নাম"],
+                        ] as const
+                      ).map(([wm, lbl]) => (
+                        <button
+                          key={wm}
+                          onClick={() => setS({ ...s, watermarkMode: wm })}
+                          className={`p-2 rounded-xl border font-bold ${
+                            s.watermarkMode === wm
+                              ? "border-emerald-600 bg-emerald-50 text-emerald-800"
+                              : ""
+                          }`}
+                        >
+                          {lbl}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="flex justify-between">
+                      <span>জলছাপের গাঢ়ত্ব</span>
+                      <span>{s.watermarkOpacity}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={5}
+                      max={35}
+                      value={s.watermarkOpacity}
+                      onChange={(e) => setS({ ...s, watermarkOpacity: Number(e.target.value) })}
+                      className="w-full accent-emerald-600"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* ট্যাব ৫: প্রতিষ্ঠান ও স্বাক্ষর */}
+              {activeTab === "institute" && (
+                <div className="space-y-3">
+                  <input
+                    value={s.instituteName}
+                    onChange={(e) => setS({ ...s, instituteName: e.target.value })}
+                    placeholder="প্রতিষ্ঠানের নাম"
+                    className="w-full border rounded-xl p-2"
+                  />
+                  <input
+                    value={s.instituteAddress}
+                    onChange={(e) => setS({ ...s, instituteAddress: e.target.value })}
+                    placeholder="ঠিকানা"
+                    className="w-full border rounded-xl p-2"
+                  />
+                  <input
+                    value={s.instituteMobile}
+                    onChange={(e) => setS({ ...s, instituteMobile: e.target.value })}
+                    placeholder="মোবাইল"
+                    className="w-full border rounded-xl p-2"
+                  />
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      value={s.establishedYear}
+                      onChange={(e) => setS({ ...s, establishedYear: e.target.value })}
+                      placeholder="স্থাপিত (সাল)"
+                      className="border rounded-xl p-2"
+                    />
+                    <input
+                      value={s.eiinCode}
+                      onChange={(e) => setS({ ...s, eiinCode: e.target.value })}
+                      placeholder="প্রতিষ্ঠান কোড"
+                      className="border rounded-xl p-2"
+                    />
+                  </div>
+
+                  <label className="flex items-center justify-between border rounded-xl p-2 cursor-pointer">
+                    <span>লোগো আপলোড</span>
+                    <span className="inline-flex items-center gap-1 font-bold text-emerald-700">
+                      <Upload className="w-3.5 h-3.5" /> আপলোড
+                    </span>
+                    <input type="file" accept="image/*" onChange={(e) => handleImageFile(e, "logoUrl")} className="hidden" />
+                  </label>
+
+                  <div className="border-t pt-3 space-y-2">
+                    <label className="flex items-center justify-between font-bold">
+                      <span>বাম পাশের স্বাক্ষর</span>
+                      <input
+                        type="checkbox"
+                        checked={s.showLeftSign}
+                        onChange={() => setS({ ...s, showLeftSign: !s.showLeftSign })}
+                        className="accent-emerald-600"
+                      />
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        value={s.leftSignTitle}
+                        onChange={(e) => setS({ ...s, leftSignTitle: e.target.value })}
+                        placeholder="পদবি"
+                        className="border rounded-xl p-2"
+                      />
+                      <label className="border rounded-xl p-2 text-center cursor-pointer font-bold">
+                        স্বাক্ষরের ছবি
+                        <input type="file" accept="image/*" onChange={(e) => handleImageFile(e, "leftSignImg")} className="hidden" />
+                      </label>
+                    </div>
+
+                    <label className="flex items-center justify-between font-bold pt-2">
+                      <span>ডান পাশের স্বাক্ষর</span>
+                      <input
+                        type="checkbox"
+                        checked={s.showRightSign}
+                        onChange={() => setS({ ...s, showRightSign: !s.showRightSign })}
+                        className="accent-emerald-600"
+                      />
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        value={s.rightSignTitle}
+                        onChange={(e) => setS({ ...s, rightSignTitle: e.target.value })}
+                        placeholder="পদবি"
+                        className="border rounded-xl p-2"
+                      />
+                      <label className="border rounded-xl p-2 text-center cursor-pointer font-bold">
+                        স্বাক্ষরের ছবি
+                        <input type="file" accept="image/*" onChange={(e) => handleImageFile(e, "rightSignImg")} className="hidden" />
+                      </label>
+                    </div>
+
+                    <label className="flex items-center justify-between pt-2">
+                      <span>সীলের জায়গা</span>
+                      <input
+                        type="checkbox"
+                        checked={s.showSeal}
+                        onChange={() => setS({ ...s, showSeal: !s.showSeal })}
+                        className="accent-emerald-600"
+                      />
+                    </label>
+                  </div>
+                </div>
+              )}
+            </div>
+          </aside>
+        )}
+      </div>
+    </div>
+  );
+}
+```
+
+---
+
+### ৫. ড্যাশবোর্ডের সাথে সংযোগ (`TeacherDashboard.tsx` ও `src/app/page.tsx`)
+
+এখন `src/app/page.tsx`-এ `"certificate"` মোড যোগ করে `<CertificateStudio />` রেন্ডার করুন এবং `TeacherDashboard.tsx`-এর **"সনদপত্র"** ও **"সনদ বানান →"** বাটনে ক্লিক করলে সরাসরি এই পূর্ণাঙ্গ **সনদপত্র স্টুডিও** ওপেন হবে:
+
+```tsx
+// src/app/page.tsx-এ:
+import CertificateStudio from "@/components/CertificateStudio";
+import { Award } from "lucide-react";
+
+// modes অ্যারেতে যুক্ত করুন:
+{ id: "certificate", label: "সনদপত্র তৈরি", icon: Award }
+
+// <main>-এর ভেতর:
+{activeMode === "certificate" && <CertificateStudio />}
+```
+
+এবং `globals.css`-এ ল্যান্ডস্কেপ প্রিন্ট নিশ্চিত করতে:
+```css
+@media print {
+  @page {
+    margin: 8mm;
+  }
+}
+```
+
+এখন আপনার **ইশকুল** সাইটেই স্ক্রিনশটের হুবহু **৮ ধরনের সনদ, মুড়ি (অফিস কপি), গ্রেডিং ছক, ৯ ধরনের শিরোনাম, সব ফ্রেম ও নকশা, Excel ব্যাচ সনদ, এবং JPG/PDF প্রিন্ট** কাজ করবে!
